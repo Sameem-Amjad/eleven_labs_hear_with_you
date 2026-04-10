@@ -25,7 +25,7 @@ export class UserService {
     dto: SetupProfileDto,
     profilePicture?: Express.Multer.File,
   ) {
-    await this.ensureUsernameAvailable(dto.username, userId);
+    const currentUser = await this.findActiveUserById(userId);
 
     let profilePictureUrl: string | undefined;
     if (profilePicture) {
@@ -38,7 +38,11 @@ export class UserService {
     const user = await this.prismaService.user.update({
       where: { id: userId },
       data: {
-        username: dto.username,
+        username:
+          currentUser.username ??
+          (await this.generateUniqueUsername(
+            dto.name || currentUser.email || currentUser.phone || userId,
+          )),
         name: dto.name,
         profilePicture: profilePictureUrl,
         isProfileComplete: true,
@@ -69,12 +73,7 @@ export class UserService {
   ) {
     const currentUser = await this.findActiveUserById(userId);
 
-    if (dto.username && dto.username !== currentUser.username) {
-      await this.ensureUsernameAvailable(dto.username, userId);
-    }
-
     const data: Partial<User> = {};
-    if (dto.username) data.username = dto.username;
     if (dto.name) data.name = dto.name;
 
     if (profilePicture) {
@@ -108,23 +107,6 @@ export class UserService {
     };
   }
 
-  private async ensureUsernameAvailable(
-    username: string,
-    userId: string,
-  ): Promise<void> {
-    const existingUser = await this.prismaService.user.findFirst({
-      where: {
-        username,
-        isDeleted: false,
-        id: { not: userId },
-      },
-    });
-
-    if (existingUser) {
-      throw new BadRequestException(API_MESSAGES.USER.ERROR.USERNAME_TAKEN);
-    }
-  }
-
   private async findActiveUserById(userId: string): Promise<User> {
     const user = await this.prismaService.user.findFirst({
       where: { id: userId, isDeleted: false, isActive: true },
@@ -133,5 +115,35 @@ export class UserService {
       throw new NotFoundException(API_MESSAGES.USER.ERROR.USER_NOT_FOUND);
     }
     return user;
+  }
+
+  private async generateUniqueUsername(seed: string): Promise<string> {
+    const normalizedSeed = seed
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .replace(/^[_-]+|[_-]+$/g, '');
+
+    const base = (normalizedSeed || 'user').slice(0, 24);
+
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const suffix = Math.floor(Math.random() * 100000)
+        .toString()
+        .padStart(5, '0');
+      const candidate = `${base}_${suffix}`;
+
+      const existingUser = await this.prismaService.user.findFirst({
+        where: {
+          username: candidate,
+          isDeleted: false,
+        },
+        select: { id: true },
+      });
+
+      if (!existingUser) {
+        return candidate;
+      }
+    }
+
+    throw new BadRequestException(API_MESSAGES.USER.ERROR.USERNAME_TAKEN);
   }
 }

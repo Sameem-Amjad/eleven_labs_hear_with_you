@@ -50,7 +50,7 @@ export class MailService {
         subject: subjectMap[purpose],
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <h2>AI Notes Nest</h2>
+            <h2>Hear With You Nest</h2>
             <p>Your one-time verification code is:</p>
             <div style="font-size: 32px; font-weight: bold; letter-spacing: 8px; margin: 24px 0;">${otp}</div>
             <p>This code expires in ${expiryMinutes} minutes.</p>
@@ -73,8 +73,8 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.configService.getOrThrow<string>('EMAIL_FROM'),
         to: email,
-        subject: 'Welcome to AI Notes Nest',
-        html: `<p>Hello ${name ?? 'there'}, welcome to AI Notes Nest.</p>`,
+        subject: 'Welcome to Hear With You Nest',
+        html: `<p>Hello ${name ?? 'there'}, welcome to Hear With You Nest.</p>`,
       });
     } catch (error) {
       this.logger.warn(

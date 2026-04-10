@@ -14,13 +14,13 @@ export enum ResendOtpPurpose {
 export class ResendOtpDto {
   @ApiProperty({ enum: OtpMethod, example: 'email' })
   @IsEnum(OtpMethod)
-  @IsNotEmpty()
-  method: OtpMethod;
+  @IsOptional()
+  method?: OtpMethod = OtpMethod.EMAIL;
 
   @ApiProperty({ enum: ResendOtpPurpose, example: 'register' })
   @IsEnum(ResendOtpPurpose)
-  @IsNotEmpty()
-  purpose: ResendOtpPurpose;
+  @IsOptional()
+  purpose?: ResendOtpPurpose;
 
   @ApiProperty({ required: false, example: 'user@example.com' })
   @IsOptional()
