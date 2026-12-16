@@ -104,5 +104,9 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "overrides": {
+    "brace-expansion@1": "1.1.20",
+    "effect@3": "3.22.1"
   }
 }
